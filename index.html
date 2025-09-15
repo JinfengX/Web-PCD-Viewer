@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Web 点云查看器</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="toolbar">
+      <div class="left">
+        <div class="import">
+          <button id="importBtn" class="btn">导入</button>
+          <button id="importCaret" class="btn caret" aria-label="更多">
+            ▾
+          </button>
+          <div id="importMenu" class="menu hidden">
+            <button id="importFiles" class="menu-item">导入文件…</button>
+            <button id="importFolder" class="menu-item">导入文件夹…</button>
+          </div>
+          <input id="fileInputFiles" type="file" accept=".ply" multiple hidden />
+          <input id="fileInputDir" type="file" webkitdirectory directory multiple hidden />
+        </div>
+        <button id="prevBtn" class="nav-btn" title="上一文件 (←)">◀</button>
+        <button id="nextBtn" class="nav-btn" title="下一文件 (→)">▶</button>
+        <span id="fileInfo" class="file-info">未加载</span>
+      </div>
+      <div class="right controls">
+        <label><span id="i_pivot">旋转中心</span>
+          <select id="pivotMode">
+            <option id="i_opt_origin" value="origin">原点</option>
+            <option id="i_opt_cloud" value="cloud">点云中心</option>
+            <option id="i_opt_custom" value="custom">自定义</option>
+          </select>
+        </label>
+        <button id="fitBtn" title="视图自适应">自适应</button>
+        <button id="resetBtn" title="重置视图">重置</button>
+        <label>
+          <span id="i_lang">语言</span>
+          <select id="langSelect">
+            <option value="en">English</option>
+            <option value="zh" selected>中文</option>
+          </select>
+        </label>
+        <div class="display">
+          <button id="displayBtn" class="btn">更多设置</button>
+          <div id="displayMenu" class="menu hidden">
+            <div class="tabs">
+              <button id="tab_render_btn" class="tab active" data-tab="render">渲染</button>
+              <button id="tab_camera_btn" class="tab" data-tab="camera">相机</button>
+              <button id="tab_pivot_btn" class="tab" data-tab="pivot">中心</button>
+              <button id="tab_grid_btn" class="tab" data-tab="grid">网格</button>
+              <button id="tab_axes_btn" class="tab" data-tab="axes">坐标系</button>
+            </div>
+            <div class="tab-panel active" id="tab-render">
+              <label><span id="i_bg">背景</span> <input id="bgColor" type="color" value="#2f3136" /></label>
+              <label><span id="i_shape">形状</span>
+                <select id="pointShape">
+                  <option id="i_opt_round" value="round">圆形</option>
+                  <option id="i_opt_square" value="square">方形</option>
+                </select>
+              </label>
+              <label><span id="i_size">大小</span>
+                <input id="pointSize" type="range" min="1" max="10" step="0.5" value="3" />
+              </label>
+              <label><span id="i_sidebarW">侧栏宽度</span>
+                <input id="sidebarWidth" type="range" min="180" max="600" step="10" value="260" />
+                <span id="sidebarWidthVal">260px</span>
+              </label>
+            </div>
+            <div class="tab-panel" id="tab-camera">
+              <label><span id="i_ctrlMode">旋转模式</span>
+                <select id="controlMode">
+                  <option id="i_opt_arcball" value="arcball">球面</option>
+                  <option id="i_opt_turntable" value="turntable" selected>转台</option>
+                </select>
+              </label>
+              <label><span id="i_upAxis">上轴</span>
+                <select id="upAxis">
+                  <option value="Y">Y</option>
+                  <option value="Z" selected>Z</option>
+                </select>
+              </label>
+              <label id="i_noRecenter_label" title="勾选后保持点云原始位置不做平移">
+                不要平移模型
+                <input id="noRecenter" type="checkbox" checked />
+              </label>
+            </div>
+            <div class="tab-panel" id="tab-pivot">
+              <div id="i_pivotNote" class="note">设置“旋转中心 = 自定义”后生效</div>
+              <div id="pivotCustom" class="pivot-custom show compact">
+                X <input id="pivotX" type="number" step="0.01" value="0" class="num" />
+                Y <input id="pivotY" type="number" step="0.01" value="0" class="num" />
+                Z <input id="pivotZ" type="number" step="0.01" value="0" class="num" />
+                <button id="applyPivot" class="btn small">设为目标点</button>
+              </div>
+            </div>
+            <div class="tab-panel" id="tab-grid">
+              <label>
+                <input id="gridVisible" type="checkbox" /> <span id="i_showGrid">显示网格</span>
+              </label>
+              <label>
+                S <input id="gridSize" type="number" step="1" value="100" class="num" />
+                d <input id="gridStep" type="number" step="0.1" value="5" class="num" />
+                y <input id="gridY" type="number" step="0.1" value="0" class="num" />
+              </label>
+            </div>
+            <div class="tab-panel" id="tab-axes">
+              <label>
+                <span id="i_worldAxes">世界坐标系</span> <input id="worldAxesVisible" type="checkbox" checked />
+                <span id="i_pivotAxes">旋转坐标系</span> <input id="pivotAxesVisible" type="checkbox" checked />
+              </label>
+              <label>
+                <span id="i_style">样式</span>
+                <select id="pivotAxesStyle">
+                  <option id="i_opt_dashed" value="dashed">虚线</option>
+                  <option id="i_opt_solid" value="solid">实线</option>
+                </select>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main>
+      <div id="listPanel" class="list-panel">
+        <div id="dirTree" class="dir-tree"></div>
+        <div id="dirInfo" class="dir-info"></div>
+        <div id="fileList" class="file-list"></div>
+      </div>
+      <canvas id="glCanvas"></canvas>
+    </main>
+
+    <script type="module" src="src/main.js"></script>
+  </body>
+  </html>
